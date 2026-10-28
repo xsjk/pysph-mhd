@@ -1,4 +1,4 @@
-"""Generate the Ar/H Saha-Boltzmann energy and mean-charge tables."""
+"""Generate Saha-Boltzmann energy, mean charge and Ar collision-charge tables."""
 
 import argparse
 import ast
@@ -81,10 +81,13 @@ def table_column(temperature, n_grid, mass, ionization, levels):
         log_weights = fixed_weights - charges * log_ne
         fractions = np.exp(log_weights - logsumexp(log_weights))
         charge = float(np.dot(fractions, charges))
+        # <q^2>/<q> stays finite even when the ionized fraction underflows.
+        charge_weights = log_weights[1:] + log_charges
+        effective_charge = float(np.exp(logsumexp(charge_weights + log_charges) - logsumexp(charge_weights)))
         bound = float(np.dot(fractions, binding_ev))
         excitation = float(np.dot(fractions, excitation_ev))
         energy = elementary_charge / mass * (1.5 * (1 + charge) * temperature + bound + excitation)
-        states.append((energy, charge))
+        states.append((energy, charge, effective_charge))
     return np.asarray(states)
 
 
@@ -98,7 +101,7 @@ def main():
     t_grid = np.unique(np.r_[np.geomspace(0.001, 1e5, 801), 1.5, 2.0])
     tables = {"n_m3": n_grid, "T_eV": t_grid}
     for name, (mass, ionization, levels) in species.items():
-        states = np.empty((n_grid.size, t_grid.size, 2))
+        states = np.empty((n_grid.size, t_grid.size, 3))
         generate_column = partial(table_column, n_grid=n_grid, mass=mass, ionization=ionization, levels=levels)
         with ProcessPoolExecutor(max_workers=4) as executor:
             for column, values in enumerate(executor.map(generate_column, t_grid)):
@@ -110,6 +113,9 @@ def main():
         assert np.all(np.diff(energy, axis=1) > 0)
         assert np.all((charge >= 0) & (charge <= ionization.size + 1e-11))
         tables[name + "_e_Jkg"], tables[name + "_Z"] = energy, charge
+        if name == "Ar":
+            assert np.all((states[:, :, 2] >= 1 - 1e-10) & (states[:, :, 2] <= ionization.size + 1e-10))
+            tables["Ar_Zeff"] = states[:, :, 2]
     args.output.mkdir(parents=True, exist_ok=True)
     path = args.output / "plasma_eos.npz"
     np.savez_compressed(path, **tables)

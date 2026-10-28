@@ -5,7 +5,6 @@ from pysph.base.nnps import DomainManager
 from pysph.solver.application import Application
 
 from .config import SimulationConfig
-from .equations import COURANT_FACTOR, FORCE_FACTOR
 from .particles import INITIAL_PREDICTOR_PAIRS, INITIAL_STATE_GPU_PROPERTIES
 from .scheme import MHDScheme
 
@@ -134,14 +133,6 @@ class MHDApplication(Application):
     def _compute_initial_dt(self, solver):
         particle = self.particles[0]
         if particle.gpu is not None:
-            particle.gpu.pull("h", "dt_cfl", "au", "av", "aw")
-        force_norm = np.sqrt(particle.au * particle.au + particle.av * particle.av + particle.aw * particle.aw)
-        assert np.all(particle.dt_cfl > 0.0)
-        dt_courant = self.timestep_factor * COURANT_FACTOR * particle.h / particle.dt_cfl
-        dt_candidates = [float(np.min(dt_courant))]
-        force_mask = force_norm > 0.0
-        if np.any(force_mask):
-            dt_force = self.timestep_factor * FORCE_FACTOR * np.sqrt(particle.h[force_mask] / force_norm[force_mask])
-            dt_candidates.append(float(np.min(dt_force)))
-        solver.dt = min(dt_candidates)
+            particle.gpu.pull("dt_adapt")
+        solver.dt = float(np.min(particle.dt_adapt))
         assert solver.dt > 0.0

@@ -52,13 +52,15 @@ def species_config(config, species):
     launch = getattr(config, species)
     config_type = {"argon": ArgonConfig, "hydrogen": HydrogenConfig}[species]
     original = parse_config(read_config(launch.config), config_type)
-    physics = replace(original.physics, plasma_eos=config.physics.plasma_eos)
+    physics = replace(original.physics, plasma_eos=config.physics.plasma_eos, thermal_conduction=config.physics.thermal_conduction)
+    numerics = replace(original.numerics, thermal_timestep_factor=config.numerics.thermal_timestep_factor)
     assert physics == config.physics
-    assert original.numerics == config.numerics
+    assert numerics == config.numerics
     return replace(
         original,
         case=replace(original.case, nx=launch.nx),
         physics=physics,
+        numerics=numerics,
         jet=replace(original.jet, axial_speed=launch.axial_speed),
         solver=config.solver,
         execution=config.execution,
@@ -89,8 +91,9 @@ class ArgonPreflight(ArgonJets):
         hydrogen = HydrogenJets(species_config(self.launch_config, "hydrogen")).create_particles()[0]
         hydrogen.set_name("hydrogen")
         hydrogen.u[:], hydrogen.v[:], hydrogen.w[:] = 0.0, 0.0, 0.0
+        hydrogen.dt_adapt[:] = np.inf
         if hydrogen.gpu is not None:
-            hydrogen.gpu.push("u", "v", "w")
+            hydrogen.gpu.push("u", "v", "w", "dt_adapt")
         # The scheme integrates only "fluid"; this array is stored but held fixed.
         return [*particles, hydrogen]
 

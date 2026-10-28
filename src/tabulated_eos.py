@@ -40,7 +40,7 @@ def density_value(table, row, column, fraction, width):
 
 @annotate(rho="double", energy="double", n_grid="gdoublep", t_grid="gdoublep", e_table="gdoublep", z_table="gdoublep", state="doublep", n_count="int", t_count="int", nucleus_mass="double", k_b="double", hint_column="int", return_="int")
 def species_state(rho, energy, n_grid, t_grid, e_table, z_table, state, n_count, t_count, nucleus_mass, k_b, hint_column):
-    # Write [T, mean charge, pressure, sound speed].
+    # Write [T, mean charge, pressure, sound speed, specific heat at fixed rho].
     # Adiabatic sound speed follows de = p/rho**2 drho at ds=0.
     row, low, high, middle, column, offset = declare("int", 6)
     n = rho / nucleus_mass
@@ -104,6 +104,7 @@ def species_state(rho, energy, n_grid, t_grid, e_table, z_table, state, n_count,
     state[1] = charge
     state[2] = pressure
     state[3] = sqrt(sound_squared)
+    state[4] = e_temperature
     return column
 
 

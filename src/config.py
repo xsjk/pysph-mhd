@@ -16,6 +16,7 @@ class PhysicsConfig:
     gamma: float
     mu0: float
     artificial_viscosity: float
+    thermal_conduction: str
     artificial_thermal_conductivity: float
     artificial_magnetic_dissipation: float
 
@@ -28,6 +29,7 @@ class NumericsConfig:
     periodic_mode: str
     cleaning_speed_factor: float
     cleaning_damping_factor: float
+    thermal_timestep_factor: float
 
 
 @dataclass(frozen=True)
@@ -93,8 +95,13 @@ def _validate_config(config):
     assert config.physics.mu0 > 0.0
     assert type(config.physics.artificial_viscosity) is float
     assert config.physics.artificial_viscosity >= 0.0
+    assert config.physics.thermal_conduction in {"artificial_energy", "artificial_temperature", "isotropic"}
     assert type(config.physics.artificial_thermal_conductivity) is float
     assert config.physics.artificial_thermal_conductivity >= 0.0
+    assert config.physics.thermal_conduction == "artificial_energy" or config.physics.plasma_eos, "Temperature-based conduction requires the plasma EOS."
+    if config.physics.thermal_conduction == "isotropic":
+        assert config.solver.adaptive_timestep, "Explicit physical conduction requires its adaptive timestep."
+        assert config.numerics.kernel != "super_gaussian", "Physical conduction requires a monotone kernel."
     assert type(config.physics.artificial_magnetic_dissipation) is float
     assert config.physics.artificial_magnetic_dissipation >= 0.0
     assert config.numerics.kernel in {"cubic", "quintic", "wendland_c2", "wendland_c4", "wendland_c6", "gaussian", "super_gaussian"}
@@ -106,6 +113,8 @@ def _validate_config(config):
     assert config.numerics.cleaning_speed_factor >= 0.0
     assert type(config.numerics.cleaning_damping_factor) is float
     assert config.numerics.cleaning_damping_factor >= 0.0
+    assert type(config.numerics.thermal_timestep_factor) is float
+    assert 0.0 < config.numerics.thermal_timestep_factor <= 1.0
     assert type(config.solver.tf) is float
     assert config.solver.tf > 0.0
     assert type(config.solver.pfreq) is int

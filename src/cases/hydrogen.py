@@ -100,8 +100,8 @@ class HydrogenJets(JetApplication):
         if self.config.physics.plasma_eos:
             from ..plasma_eos import H_E_TABLE, H_Z_TABLE, N_COUNT, N_GRID, T_COUNT, T_GRID  # ruff: ignore[import-outside-top-level] -- Only enabled plasma runs need the table.
 
-            names = ("T", "mean_charge", "p", "cs")
-            state = np.empty(4)
+            names = ("T", "mean_charge", "p", "cs", "cv")
+            state = np.empty(5)
             species_state(particle.rho[0], particle.e[0], N_GRID, T_GRID, H_E_TABLE, H_Z_TABLE, state, N_COUNT, T_COUNT, H_MASS, K_B, -1)
         else:
             names = ("p", "cs")

@@ -125,8 +125,8 @@ class ArgonHydrogenEOS(Equation):
         return EOS_HELPERS
 
     @override
-    def loop(self, d_idx, d_p, d_rho, d_epred, d_cs, d_T, d_mean_charge, d_material_id, d_eos_t_index, d_eos_n, d_eos_T, d_eos_e, d_eos_z, d_eos_h_e, d_eos_h_z):
-        state = declare("matrix(4)")
+    def loop(self, d_idx, d_p, d_rho, d_epred, d_cs, d_T, d_mean_charge, d_cv, d_material_id, d_eos_t_index, d_eos_n, d_eos_T, d_eos_e, d_eos_z, d_eos_h_e, d_eos_h_z):
+        state = declare("matrix(5)")
         if d_material_id[d_idx] == 0:
             d_eos_t_index[d_idx] = species_state(d_rho[d_idx], d_epred[d_idx], d_eos_n, d_eos_T, d_eos_e, d_eos_z, state, self.n_count, self.t_count, ARGON_MASS, K_B, d_eos_t_index[d_idx])
         elif d_material_id[d_idx] == 2:
@@ -135,6 +135,7 @@ class ArgonHydrogenEOS(Equation):
         d_mean_charge[d_idx] = state[1]
         d_p[d_idx] = state[2]
         d_cs[d_idx] = state[3]
+        d_cv[d_idx] = state[4]
 
 
 class DensityFromSmoothingLength(Equation):
@@ -227,11 +228,10 @@ class MagneticStressAccelerations(Equation):
 
 
 class MHDAccelerations(Equation):
-    def __init__(self, dest, sources, mu0, artificial_viscosity, artificial_thermal_conductivity):
+    def __init__(self, dest, sources, mu0, artificial_viscosity):
         self.beta = 2.0
         self.mu0 = mu0
         self.artificial_viscosity = artificial_viscosity
-        self.artificial_thermal_conductivity = artificial_thermal_conductivity
         super().__init__(dest, sources)
 
     @override
@@ -245,7 +245,7 @@ class MHDAccelerations(Equation):
         d_div_for_psi[d_idx] = 0.0
 
     @override
-    def loop(self, d_idx, s_idx, s_m, d_p, s_p, d_cs, s_cs, d_epred, s_epred, d_rho, s_rho, d_Bxpred, d_Bypred, d_Bzpred, s_Bxpred, s_Bypred, s_Bzpred, d_upred, d_vpred, d_wpred, s_upred, s_vpred, s_wpred, d_au, d_av, d_aw, d_ae, d_omega, s_omega, XIJ, DWI, DWJ, d_alpha1, s_alpha1, RIJ, RHOIJ, d_dt_cfl, d_div):
+    def loop(self, d_idx, s_idx, s_m, d_p, s_p, d_cs, s_cs, d_rho, s_rho, d_Bxpred, d_Bypred, d_Bzpred, s_Bxpred, s_Bypred, s_Bzpred, d_upred, d_vpred, d_wpred, s_upred, s_vpred, s_wpred, d_au, d_av, d_aw, d_ae, d_omega, s_omega, XIJ, DWI, DWJ, d_alpha1, s_alpha1, RIJ, d_dt_cfl, d_div):
         p_i = d_p[d_idx]
         pj = s_p[s_idx]
         rhoi = d_rho[d_idx]
@@ -276,10 +276,7 @@ class MHDAccelerations(Equation):
         omegai = d_omega[d_idx]
         omegaj = s_omega[s_idx]
         grad_i = omegai * (runix * DWI[0] + runiy * DWI[1] + runiz * DWI[2])
-        grad_j = omegaj * (runix * DWJ[0] + runiy * DWJ[1] + runiz * DWJ[2])
         d_div[d_idx] += s_m[s_idx] * dot * grad_i
-        pdiff = abs(p_i - pj)
-        vsig2 = sqrt(pdiff / RHOIJ)
         dt_cfl = vwave_i - self.beta * dot
         dt_cfl = max(dt_cfl, vwave_j - self.beta * dot)
         dt_cfl = max(dt_cfl, 0.0)
@@ -301,9 +298,6 @@ class MHDAccelerations(Equation):
 
         vijdotdwi = dvx * DWI[0] + dvy * DWI[1] + dvz * DWI[2]
         d_ae[d_idx] += mj * pibrhoi2 * omegai * vijdotdwi
-
-        eij = d_epred[d_idx] - s_epred[s_idx]
-        d_ae[d_idx] += self.artificial_thermal_conductivity * vsig2 * eij * (0.5 * s_m[s_idx] / rhoi * grad_i + 0.5 * mj / rhoj * grad_j)
 
     @override
     def post_loop(self, d_idx, d_rho, d_div, d_div_for_psi):
@@ -617,16 +611,10 @@ class AdaptiveTimestep(Equation):
 
 
 class EnergyLimiter(Equation):
-    def __init__(self, dest, sources, timestep_factor):
-        self.c_cour = timestep_factor * COURANT_FACTOR
-        super().__init__(dest, sources)
-
     @override
-    def initialize(self, d_idx, d_epred, d_ae, d_h, d_dt_cfl):
-        if d_dt_cfl[d_idx] > 0.0:
-            dtc = self.c_cour * d_h[d_idx] / d_dt_cfl[d_idx]
-            if d_epred[d_idx] + dtc * d_ae[d_idx] < 0.0 and d_epred[d_idx] > 0.0:
-                d_ae[d_idx] /= 1.0 - dtc * d_ae[d_idx] / d_epred[d_idx]
+    def initialize(self, d_idx, d_epred, d_ae, d_dt_adapt):
+        if d_epred[d_idx] + d_dt_adapt[d_idx] * d_ae[d_idx] < 0.0 and d_epred[d_idx] > 0.0:
+            d_ae[d_idx] /= 1.0 - d_dt_adapt[d_idx] * d_ae[d_idx] / d_epred[d_idx]
 
 
 class DivBCorrection(Equation):

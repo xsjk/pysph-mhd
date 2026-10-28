@@ -25,6 +25,7 @@ from .equations import (
 from .integrator import MHDStep, PlasmaMHDStep
 from .particles import BASE_PROPERTIES, OUTPUT_PROPERTIES, PROPERTIES
 from .solver import MHDSolver
+from .thermal_conduction import ArtificialEnergyConduction, ArtificialTemperatureConduction, ConductionTimestep, IsotropicConduction, IsotropicConductivity
 
 MAX_DENSITY_ITERATIONS = 250
 
@@ -39,6 +40,8 @@ class MHDScheme(Scheme):
         self.hfact = config.numerics.hfact
         self.artificial_viscosity = config.physics.artificial_viscosity
         self.artificial_thermal_conductivity = config.physics.artificial_thermal_conductivity
+        self.thermal_conduction = config.physics.thermal_conduction
+        self.thermal_timestep_factor = config.numerics.thermal_timestep_factor
         self.artificial_magnetic_dissipation = config.physics.artificial_magnetic_dissipation
         self.cleaning_speed_factor = config.numerics.cleaning_speed_factor
         self.cleaning_damping_factor = config.numerics.cleaning_damping_factor
@@ -71,24 +74,43 @@ class MHDScheme(Scheme):
 
             particle.add_property("T")
             particle.add_property("mean_charge")
+            particle.add_property("cv")
             particle.add_property("eos_t_index", type="int", data=-1)
             for name, values in EOS_CONSTANTS.items():
                 particle.add_constant(name, values)
-            particle.set_output_arrays([*particle.output_property_arrays, "T", "mean_charge", "cs"])
+            particle.set_output_arrays([*particle.output_property_arrays, "T", "mean_charge", "cs", "cv"])
+        if self.thermal_conduction == "isotropic":
+            from .plasma_eos import ZEFF_TABLE  # ruff: ignore[import-outside-top-level] -- Only physical conduction needs the collision-charge table.
+
+            particle.add_constant("eos_zeff", ZEFF_TABLE)
+            particle.add_property("kappa")
+            particle.add_property("coulomb_log")
+            particle.add_property("heat_rate")
+            particle.set_output_arrays([*particle.output_property_arrays, "kappa", "coulomb_log"])
 
     @override
     def get_equations(self):
         sources = ["fluid"]
         iterate = self.density == "iterate"
+        eos = [ArgonHydrogenEOS(dest="fluid", sources=None) if self.plasma_eos else IdealGasEOS(dest="fluid", sources=None, gamma=self.gamma)]
+        timestep = [DivBCorrection(dest="fluid", sources=None, mu0=self.mu0), AdaptiveTimestep(dest="fluid", sources=None, timestep_factor=self.timestep_factor)]
+        if self.thermal_conduction == "isotropic":
+            eos.append(IsotropicConductivity(dest="fluid", sources=None))
+            conduction = IsotropicConduction(dest="fluid", sources=sources)
+            timestep.append(ConductionTimestep(dest="fluid", sources=None, factor=self.thermal_timestep_factor))
+        else:
+            equation = {"artificial_energy": ArtificialEnergyConduction, "artificial_temperature": ArtificialTemperatureConduction}[self.thermal_conduction]
+            conduction = equation(dest="fluid", sources=sources, coefficient=self.artificial_thermal_conductivity)
+        timestep.append(EnergyLimiter(dest="fluid", sources=None))
         return [
             Group(equations=[DensityIteration(dest="fluid", sources=sources, k=self.hfact, dim=3, iterate_only_once=not iterate)], update_nnps=True, iterate=iterate, min_iterations=2 if iterate else 0, max_iterations=MAX_DENSITY_ITERATIONS if iterate else 1),
             Group(equations=[SmoothingLengthRateFromDensityRelation(dest="fluid", sources=None, k=self.hfact, dim=3), DensityFromSmoothingLength(dest="fluid", sources=None, k=self.hfact, dim=3)]),
-            Group(equations=[ArgonHydrogenEOS(dest="fluid", sources=None) if self.plasma_eos else IdealGasEOS(dest="fluid", sources=None, gamma=self.gamma)]),
+            Group(equations=eos),
             Group(equations=[CullenDehnenAlphaDiagnostics(dest="fluid", sources=sources)]),
             Group(equations=[StrainDiagnostics(dest="fluid", sources=None), MagneticStateReconstruction(dest="fluid", sources=None)]),
-            Group(equations=[MHDAccelerations(dest="fluid", sources=sources, mu0=self.mu0, artificial_viscosity=self.artificial_viscosity, artificial_thermal_conductivity=self.artificial_thermal_conductivity)]),
+            Group(equations=[MHDAccelerations(dest="fluid", sources=sources, mu0=self.mu0, artificial_viscosity=self.artificial_viscosity), conduction]),
             Group(equations=[SmoothingLengthRateFromForceDivergence(dest="fluid", sources=None, dim=3)]),
             Group(equations=[MagneticStressAccelerations(dest="fluid", sources=sources, mu0=self.mu0)]),
             Group(equations=[MagneticStateRates(dest="fluid", sources=sources, mu0=self.mu0, artificial_magnetic_dissipation=self.artificial_magnetic_dissipation, cleaning_speed_factor=self.cleaning_speed_factor, cleaning_damping_factor=self.cleaning_damping_factor)]),
-            Group(equations=[EnergyLimiter(dest="fluid", sources=None, timestep_factor=self.timestep_factor), DivBCorrection(dest="fluid", sources=None, mu0=self.mu0), AdaptiveTimestep(dest="fluid", sources=None, timestep_factor=self.timestep_factor)]),
+            Group(equations=timestep),
         ]
