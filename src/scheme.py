@@ -70,7 +70,7 @@ class MHDScheme(Scheme):
         particle.set_output_arrays(list(OUTPUT_PROPERTIES))
         if self.plasma_eos:
             assert ((particle.material_id == 0) | (particle.material_id == 2)).all(), "Plasma EOS requires Ar (0) or H (2)"
-            from .plasma_eos import EOS_CONSTANTS  # ruff: ignore[import-outside-top-level] -- Load generated tables only for plasma cases.
+            from .eos.table import EOS_CONSTANTS  # ruff: ignore[import-outside-top-level] -- Load generated tables only for plasma cases.
 
             particle.add_property("T")
             particle.add_property("mean_charge")
@@ -80,7 +80,7 @@ class MHDScheme(Scheme):
                 particle.add_constant(name, values)
             particle.set_output_arrays([*particle.output_property_arrays, "T", "mean_charge", "cs", "cv"])
         if self.thermal_conduction == "isotropic":
-            from .plasma_eos import ZEFF_TABLE  # ruff: ignore[import-outside-top-level] -- Only physical conduction needs the collision-charge table.
+            from .eos.table import ZEFF_TABLE  # ruff: ignore[import-outside-top-level] -- Only physical conduction needs the collision-charge table.
 
             particle.add_constant("eos_zeff", ZEFF_TABLE)
             particle.add_property("kappa")

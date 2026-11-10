@@ -8,7 +8,7 @@ import numpy as np
 
 from ..application import MHDApplication
 from ..constants import ARGON_MASS, H_MASS, K_B
-from ..tabulated_eos import tabulated_energy_at_temperature
+from ..eos.lookup import tabulated_energy_at_temperature
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,7 @@ def jet_basis(direction):
 class JetApplication(MHDApplication):
     def energy_at_temperature(self, number_density, temperature, material):
         if self.config.physics.plasma_eos:
-            from ..plasma_eos import E_TABLE, H_E_TABLE, N_GRID, T_GRID  # ruff: ignore[import-outside-top-level] -- Only enabled plasma runs need the table.
+            from ..eos.table import E_TABLE, H_E_TABLE, N_GRID, T_GRID  # ruff: ignore[import-outside-top-level] -- Only enabled plasma runs need the table.
 
             table = {0: E_TABLE, 2: H_E_TABLE}[material]
             return tabulated_energy_at_temperature(number_density, temperature, N_GRID, T_GRID, table)

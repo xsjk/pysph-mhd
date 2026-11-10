@@ -6,7 +6,7 @@ from compyle.types import declare
 from pysph.sph.equation import Equation
 
 from .constants import ARGON_MASS, H_MASS, K_B
-from .tabulated_eos import EOS_HELPERS, species_state
+from .eos.lookup import EOS_HELPERS, species_state
 
 DENSITY_TOLERANCE = 1.0e-4
 COURANT_FACTOR = 0.3
@@ -115,7 +115,7 @@ class IdealGasEOS(Equation):
 
 class ArgonHydrogenEOS(Equation):
     def __init__(self, dest, sources):
-        from .plasma_eos import N_COUNT, T_COUNT  # ruff: ignore[import-outside-top-level] -- Tables can be generated before a solver is constructed.
+        from .eos.table import N_COUNT, T_COUNT  # ruff: ignore[import-outside-top-level] -- Tables can be generated before a solver is constructed.
 
         self.n_count = N_COUNT
         self.t_count = T_COUNT

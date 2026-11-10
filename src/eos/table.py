@@ -1,12 +1,11 @@
 """Load the generated Saha-Boltzmann Ar/H table for the jet simulations."""
 
-from pathlib import Path
-
 import numpy as np
 
-from .constants import EV_TO_K
+from ..constants import EV_TO_K
+from . import DATA
 
-with np.load(Path(__file__).with_name("data") / "plasma_eos.npz") as data:
+with np.load(DATA / "plasma_eos.npz") as data:
     N_GRID = data["n_m3"]
     T_GRID = data["T_eV"] * EV_TO_K
     # Adjacent density samples share cache lines at each temperature probe.

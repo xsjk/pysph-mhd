@@ -11,7 +11,7 @@ from scipy.special import j0, j1, jn_zeros
 
 from ..config import SimulationConfig
 from ..constants import EV_TO_K, H_MASS, K_B
-from ..tabulated_eos import species_state
+from ..eos.lookup import species_state
 from .jets import JetApplication, LatitudeRingsConfig, jet_basis, latitude_rings
 from .lattice import close_packed_lattice
 
@@ -98,7 +98,7 @@ class HydrogenJets(JetApplication):
         (particle,) = super().create_particles()
         # This also initializes the held, nonintegrated H array during Ar preflight.
         if self.config.physics.plasma_eos:
-            from ..plasma_eos import H_E_TABLE, H_Z_TABLE, N_COUNT, N_GRID, T_COUNT, T_GRID  # ruff: ignore[import-outside-top-level] -- Only enabled plasma runs need the table.
+            from ..eos.table import H_E_TABLE, H_Z_TABLE, N_COUNT, N_GRID, T_COUNT, T_GRID  # ruff: ignore[import-outside-top-level] -- Only enabled plasma runs need the table.
 
             names = ("T", "mean_charge", "p", "cs", "cv")
             state = np.empty(5)

@@ -1,17 +1,16 @@
 """Generate Saha-Boltzmann energy, mean charge and Ar collision-charge tables."""
 
-import argparse
-import ast
+import json
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
-from pathlib import Path
 
 import numpy as np
 from scipy.constants import c, electron_mass, elementary_charge, h
 from scipy.optimize import brentq
 from scipy.special import logsumexp
 
-from .constants import ARGON_MASS, H_MASS
+from ..constants import ARGON_MASS, H_MASS
+from . import DATA
 
 # Ar ionization thresholds: NIST Handbook (Ar I) and Saloman (2010),
 # https://srd.nist.gov/jpcrdreprint/1.3337661.pdf (Ar II-XVIII).
@@ -19,21 +18,13 @@ ARGON_IONIZATION_EV = np.array((15.759610, 27.62995, 40.735, 59.58, 74.84, 91.29
 ARGON_GROUND_WEIGHTS = (1, 4, 5, 4, 1, 2, 1, 2, 1, 4, 5, 4, 1, 2, 1, 2, 1, 2, 1)
 
 
-def atomic_species(argon_source):
-    # Extract Ar I-VI bound levels without executing the legacy source file.
-    stages = ("I", "II", "III", "IV", "V", "VI")
-    names = {prefix + stage for stage in stages for prefix in ("E_Ar", "g_Ar")}
-    assignments = {node.targets[0].id: ast.literal_eval(node.value) for node in ast.walk(ast.parse(argon_source.read_text())) if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id in names}
-    assert assignments.keys() == names
+def atomic_species():
+    # Ar I-VI excitation energies (eV) and statistical weights (2J+1): NIST ASD.
+    # https://www.nist.gov/pml/atomic-spectra-database
+    levels = json.loads((DATA / "argon_levels.json").read_text(encoding="utf-8"))
     argon = [(np.array([0.0]), np.array([weight])) for weight in ARGON_GROUND_WEIGHTS]
-    for charge, stage in enumerate(stages):
-        energy = np.asarray(assignments["E_Ar" + stage], dtype=float)
-        weights = np.asarray(assignments["g_Ar" + stage], dtype=float)
-        assert energy.shape == weights.shape
-        assert np.all(energy >= 0)
-        assert np.all(weights > 0)
-        assert energy[0] == 0
-        assert weights[0] == ARGON_GROUND_WEIGHTS[charge]
+    for charge, values in enumerate(levels):
+        energy, weights = np.asarray(values, dtype=float)
         bound = energy < ARGON_IONIZATION_EV[charge]
         argon[charge] = energy[bound], weights[bound]
 
@@ -92,11 +83,7 @@ def table_column(temperature, n_grid, mass, ionization, levels):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--argon-levels", type=Path, required=True, help="Legacy spmhd plasmaProperties.py containing E_ArI-VI and g_ArI-VI")
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
-    species = atomic_species(args.argon_levels)
+    species = atomic_species()
     n_grid = np.unique(np.r_[np.geomspace(1e14, 1e28, 561), 2e22, 4.5e22])
     t_grid = np.unique(np.r_[np.geomspace(0.001, 1e5, 801), 1.5, 2.0])
     tables = {"n_m3": n_grid, "T_eV": t_grid}
@@ -116,8 +103,8 @@ def main():
         if name == "Ar":
             assert np.all((states[:, :, 2] >= 1 - 1e-10) & (states[:, :, 2] <= ionization.size + 1e-10))
             tables["Ar_Zeff"] = states[:, :, 2]
-    args.output.mkdir(parents=True, exist_ok=True)
-    path = args.output / "plasma_eos.npz"
+    DATA.mkdir(parents=True, exist_ok=True)
+    path = DATA / "plasma_eos.npz"
     np.savez_compressed(path, **tables)
     print(path, flush=True)
 

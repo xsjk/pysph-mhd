@@ -8,8 +8,8 @@ from pysph.sph.equation import Equation
 from scipy.constants import electron_mass, elementary_charge
 
 from .constants import ARGON_MASS, EV_TO_K, H_MASS, K_B
+from .eos.lookup import density_cell, density_value
 from .equations import INTERACTION_DISTANCE_EPSILON
-from .tabulated_eos import density_cell, density_value
 
 
 class ArtificialEnergyConduction(Equation):
@@ -50,7 +50,7 @@ class IsotropicConductivity(Equation):
     """
 
     def __init__(self, dest, sources):
-        from .plasma_eos import N_COUNT  # ruff: ignore[import-outside-top-level] -- Load generated tables only for plasma cases.
+        from .eos.table import N_COUNT  # ruff: ignore[import-outside-top-level] -- Load generated tables only for plasma cases.
 
         self.n_count = N_COUNT
         self.scale = K_B * elementary_charge / (electron_mass * 2.91e-12)

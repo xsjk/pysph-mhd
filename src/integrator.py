@@ -4,7 +4,7 @@ from compyle.types import annotate, declare
 from pysph.sph.integrator_step import IntegratorStep
 
 from .constants import ARGON_MASS, H_MASS, K_B
-from .tabulated_eos import species_state
+from .eos.lookup import species_state
 
 
 def initialize_mhd(d_idx, d_x0, d_y0, d_z0, d_x, d_y, d_z, d_h, d_u0, d_v0, d_w0, d_u, d_v, d_w, d_upred, d_vpred, d_wpred, d_e, d_epred, d_e0, d_h0, d_converged, d_omega, d_alpha1, d_alpha10, d_Bevolx, d_Bevoly, d_Bevolz, d_psi, d_Bevolxpred, d_Bevolypred, d_Bevolzpred, d_psipred, d_Bevolx0, d_Bevoly0, d_Bevolz0, d_psi0):  # ruff: ignore[invalid-argument-name] -- Match PySPH particle property names.
@@ -108,7 +108,7 @@ class MHDStep(IntegratorStep):
 
 class PlasmaMHDStep(IntegratorStep):
     def __init__(self):
-        from .plasma_eos import N_COUNT, T_COUNT  # ruff: ignore[import-outside-top-level] -- Only enabled plasma runs need the table.
+        from .eos.table import N_COUNT, T_COUNT  # ruff: ignore[import-outside-top-level] -- Only enabled plasma runs need the table.
 
         self.n_count = N_COUNT
         self.t_count = T_COUNT

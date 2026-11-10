@@ -45,14 +45,14 @@ def species_state(rho, energy, n_grid, t_grid, e_table, z_table, state, n_count,
     row, low, high, middle, column, offset = declare("int", 6)
     n = rho / nucleus_mass
     if not (n >= n_grid[0] and n <= n_grid[n_count - 1]):
-        __assert_fail("Number density outside EOS table", "tabulated_eos.py", 0, "species_state")
+        __assert_fail("Number density outside EOS table", "lookup.py", 0, "species_state")
     row = density_cell(n, n_grid, n_count)
     dn = n_grid[row + 1] - n_grid[row]
     fn = (n - n_grid[row]) / dn
     emin = density_value(e_table, row, 0, fn, n_count)
     emax = density_value(e_table, row, t_count - 1, fn, n_count)
     if not (energy >= emin and energy <= emax):
-        __assert_fail("Energy outside EOS table", "tabulated_eos.py", 0, "species_state")
+        __assert_fail("Energy outside EOS table", "lookup.py", 0, "species_state")
     low = 0
     high = t_count - 1
     # Reuse the previous query's cell, checking one neighbor before a full search.
@@ -99,7 +99,7 @@ def species_state(rho, energy, n_grid, t_grid, e_table, z_table, state, n_count,
     p_temperature = n * k_b * (1.0 + charge + temperature * z_temperature)
     sound_squared = p_rho + p_temperature * (pressure / (rho * rho) - e_rho) / e_temperature
     if not (sound_squared > 0.0):
-        __assert_fail("Nonpositive or invalid sound speed squared", "tabulated_eos.py", 0, "species_state")
+        __assert_fail("Nonpositive or invalid sound speed squared", "lookup.py", 0, "species_state")
     state[0] = temperature
     state[1] = charge
     state[2] = pressure

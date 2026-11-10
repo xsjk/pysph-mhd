@@ -24,9 +24,9 @@ Standard MHD benchmarks are configured in `configs/`: `alfven`, `jadvect`,
 Generate the local EOS table before the first run with ionization:
 
 ```bash
-python -m src.generate_plasma_eos \
-  --argon-levels ../spmhd/spmhd/oneFluid/sph/plasmaProperties/plasmaProperties.py \
-  --output src/data
+python -m src.eos.download
+python -m src.eos.generate
+python -m src.eos.plot
 python -m src.run configs/jet/44_Ar_2_H.toml
 ```
 
@@ -62,10 +62,18 @@ the table trigger a CUDA device assertion, without a per-step host error check. 
 in kelvin and `mean_charge` is the average ion charge.
 The video reader requires the saved `T` and `material_id` fields.
 
-The generator needs the legacy `spmhd` source file above, but no existing table
-or atomic-data JSON. It extracts the NIST-attributed Ar I-VI bound levels from
-that file; higher Ar charge states use ground weights. The script contains
+The downloader fetches Ar I-VI energy levels in eV and angular momenta J directly
+from the [NIST ASD levels service](https://physics.nist.gov/PhysRefData/ASD/levels_form.html),
+omits ionization-limit rows, and saves energies and weights 2J+1 to
+`src/data/argon_levels.json`. The EOS generator keeps levels below the isolated
+ionization threshold; higher Ar charge states use ground weights. ASD data can
+change, so retain the downloaded JSON and generated EOS table with simulation
+results when reproducibility matters. The script contains
 the Ar ionization thresholds from [Saloman (2010)](https://srd.nist.gov/jpcrdreprint/1.3337661.pdf)
 and the 25 H levels through n=5 from the [NIST Handbook](https://physics.nist.gov/PhysRefData/Handbook/Tables/hydrogentable5.htm).
 Generated data stay in the ignored `src/data/` directory. The model omits
 radiation, non-LTE kinetics and density-dependent nonideal effects.
+The plot reads the existing EOS table and saves a mean-charge map under
+`visualization/argon_eos/`. Its half-integer contours separate integer charge
+states; the [argon ionization energies](src/eos/ionization.md) list the
+thresholds used to generate the EOS.
