@@ -39,7 +39,8 @@ timestep_factor = 1.0
 backend = "cuda"
 nnps = "gpu_octree"
 octree_leaf_size = 512
-fused = false
+fused_block_size = 256
+fused = true
 directory = "outputs/1_H"
 
 [layout]

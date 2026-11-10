@@ -38,7 +38,8 @@ plasma_eos = true
 
 [execution]
 backend = "cuda"
-fused = false
+fused = true
+fused_block_size = 256
 ```
 
 `true` enables the single-temperature LTE Saha-Boltzmann model;
@@ -47,8 +48,7 @@ both initial energy and time integration, independently of the case name.
 The combined Ar/H configuration passes this option to both species, including
 the Ar preflight stage. The supplied jet configs enable it; the MHD benchmarks
 disable it. Ideal jets use neutral Ar and fixed, fully ionized H.
-The supplied jet configs use CUDA with `fused = false`; the fused backend
-does not yet support the static lookup-table arguments.
+The supplied jet configs use the fused CUDA backend with a block size of 256.
 
 With ionization enabled, internal energy includes translation, ionization and bound-level
 excitation. Each material solves its own charge neutrality; Ar and H do not

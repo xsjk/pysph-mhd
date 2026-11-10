@@ -45,6 +45,7 @@ class ExecutionConfig:
     backend: str
     nnps: str
     octree_leaf_size: int
+    fused_block_size: int
     fused: bool
     directory: str
 
@@ -126,6 +127,9 @@ def _validate_config(config):
     assert type(config.execution.nnps) is str
     assert type(config.execution.octree_leaf_size) is int
     assert config.execution.octree_leaf_size > 0
+    assert type(config.execution.fused_block_size) is int
+    assert 32 <= config.execution.fused_block_size <= 1024
+    assert config.execution.fused_block_size % 32 == 0
     assert type(config.execution.fused) is bool
     assert not config.execution.fused or config.execution.backend == "cuda"
     assert type(config.execution.directory) is str
@@ -142,4 +146,4 @@ def pysph_arguments(execution):
         False: (),
         True: ("--fused",),
     }[execution.fused]
-    return [*backend, *fused, "--nnps", execution.nnps, "--octree-leaf-size", str(execution.octree_leaf_size), "-d", execution.directory]
+    return [*backend, *fused, "--nnps", execution.nnps, "--octree-leaf-size", str(execution.octree_leaf_size), "--fused-block-size", str(execution.fused_block_size), "-d", execution.directory]
