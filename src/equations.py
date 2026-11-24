@@ -115,13 +115,13 @@ class IdealGasEOS(Equation):
 
 class ArgonHydrogenEOS(Equation):
     def __init__(self, dest, sources):
-        from .eos.table import N_COUNT, T_COUNT  # ruff: ignore[import-outside-top-level] -- Tables can be generated before a solver is constructed.
+        from .eos.table import N_COUNT, T_COUNT
 
         self.n_count = N_COUNT
         self.t_count = T_COUNT
         super().__init__(dest, sources)
 
-    def _get_helpers_(self):  # ruff: ignore[bad-dunder-method-name] -- PySPH's helper registration hook.
+    def _get_helpers_(self):
         return EOS_HELPERS
 
     @override

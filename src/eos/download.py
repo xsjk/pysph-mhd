@@ -15,7 +15,7 @@ def main():
     for stage in ("I", "II", "III", "IV", "V", "VI"):
         query = urlencode({"spectrum": "Ar " + stage, "units": 1, "format": 2, "output": 0, "conf_out": "on", "term_out": "on", "level_out": "on", "j_out": "on"})
         request = Request("https://physics.nist.gov/cgi-bin/ASD/energy1.pl?" + query, headers={"User-Agent": "curl/8.0"})
-        with urlopen(request, timeout=60) as response:  # ruff: ignore[suspicious-url-open-usage] -- Fixed HTTPS endpoint above.
+        with urlopen(request, timeout=60) as response:
             rows = csv.reader(io.StringIO(response.read().decode("utf-8")))
             assert next(rows) == ["Configuration", "Term", "J", "Prefix", "Level (eV)", "Suffix"]
             energy, weights = [], []

@@ -98,7 +98,7 @@ class HydrogenJets(JetApplication):
         (particle,) = super().create_particles()
         # This also initializes the held, nonintegrated H array during Ar preflight.
         if self.config.physics.plasma_eos:
-            from ..eos.table import H_E_TABLE, H_Z_TABLE, N_COUNT, N_GRID, T_COUNT, T_GRID  # ruff: ignore[import-outside-top-level] -- Only enabled plasma runs need the table.
+            from ..eos.table import H_E_TABLE, H_Z_TABLE, N_COUNT, N_GRID, T_COUNT, T_GRID
 
             names = ("T", "mean_charge", "p", "cs", "cv")
             state = np.empty(5)

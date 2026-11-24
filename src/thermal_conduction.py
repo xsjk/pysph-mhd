@@ -50,13 +50,13 @@ class IsotropicConductivity(Equation):
     """
 
     def __init__(self, dest, sources):
-        from .eos.table import N_COUNT  # ruff: ignore[import-outside-top-level] -- Load generated tables only for plasma cases.
+        from .eos.table import N_COUNT
 
         self.n_count = N_COUNT
         self.scale = K_B * elementary_charge / (electron_mass * 2.91e-12)
         super().__init__(dest, sources)
 
-    def _get_helpers_(self):  # ruff: ignore[bad-dunder-method-name] -- PySPH helper registration hook.
+    def _get_helpers_(self):
         return [density_cell, density_value]
 
     @override

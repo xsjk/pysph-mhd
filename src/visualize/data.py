@@ -89,7 +89,7 @@ def read_frame(path):
 
 class GpuFrames:
     def __init__(self, context, paths, detail_radius):
-        import cuda.bindings.runtime as cudart  # ruff: ignore[import-outside-top-level] -- OpenGL interop is only needed for rendering.
+        import cuda.bindings.runtime as cudart
 
         self.cudart = cudart
         assert np.isfinite(detail_radius)

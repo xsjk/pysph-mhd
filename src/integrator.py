@@ -7,7 +7,7 @@ from .constants import ARGON_MASS, H_MASS, K_B
 from .eos.lookup import species_state
 
 
-def initialize_mhd(d_idx, d_x0, d_y0, d_z0, d_x, d_y, d_z, d_h, d_u0, d_v0, d_w0, d_u, d_v, d_w, d_upred, d_vpred, d_wpred, d_e, d_epred, d_e0, d_h0, d_converged, d_omega, d_alpha1, d_alpha10, d_Bevolx, d_Bevoly, d_Bevolz, d_psi, d_Bevolxpred, d_Bevolypred, d_Bevolzpred, d_psipred, d_Bevolx0, d_Bevoly0, d_Bevolz0, d_psi0):  # ruff: ignore[invalid-argument-name] -- Match PySPH particle property names.
+def initialize_mhd(d_idx, d_x0, d_y0, d_z0, d_x, d_y, d_z, d_h, d_u0, d_v0, d_w0, d_u, d_v, d_w, d_upred, d_vpred, d_wpred, d_e, d_epred, d_e0, d_h0, d_converged, d_omega, d_alpha1, d_alpha10, d_Bevolx, d_Bevoly, d_Bevolz, d_psi, d_Bevolxpred, d_Bevolypred, d_Bevolzpred, d_psipred, d_Bevolx0, d_Bevoly0, d_Bevolz0, d_psi0):
     d_x0[d_idx] = d_x[d_idx]
     d_y0[d_idx] = d_y[d_idx]
     d_z0[d_idx] = d_z[d_idx]
@@ -34,7 +34,7 @@ def initialize_mhd(d_idx, d_x0, d_y0, d_z0, d_x, d_y, d_z, d_h, d_u0, d_v0, d_w0
 
 
 @annotate(d_itype="gintp", dt="double")
-def predict_mhd(d_idx, d_x0, d_y0, d_z0, d_x, d_y, d_z, d_u0, d_v0, d_w0, d_u, d_v, d_w, d_upred, d_vpred, d_wpred, d_e0, d_e, d_epred, d_au, d_av, d_aw, d_ae, d_h, d_h0, d_ah, d_cs, d_alpha1, d_alpha10, d_alphaloc, d_Bevolx, d_Bevoly, d_Bevolz, d_psi, d_Bevolxpred, d_Bevolypred, d_Bevolzpred, d_psipred, d_Bevolx0, d_Bevoly0, d_Bevolz0, d_psi0, d_itype, d_aBevolx, d_aBevoly, d_aBevolz, d_apsi, dt):  # ruff: ignore[invalid-argument-name] -- Match PySPH particle property names.
+def predict_mhd(d_idx, d_x0, d_y0, d_z0, d_x, d_y, d_z, d_u0, d_v0, d_w0, d_u, d_v, d_w, d_upred, d_vpred, d_wpred, d_e0, d_e, d_epred, d_au, d_av, d_aw, d_ae, d_h, d_h0, d_ah, d_cs, d_alpha1, d_alpha10, d_alphaloc, d_Bevolx, d_Bevoly, d_Bevolz, d_psi, d_Bevolxpred, d_Bevolypred, d_Bevolzpred, d_psipred, d_Bevolx0, d_Bevoly0, d_Bevolz0, d_psi0, d_itype, d_aBevolx, d_aBevoly, d_aBevolz, d_apsi, dt):
     if d_itype[d_idx] == 1:
         dtb2 = 0.5 * dt
         d_u[d_idx] = d_u0[d_idx] + dtb2 * d_au[d_idx]
@@ -65,7 +65,7 @@ def predict_mhd(d_idx, d_x0, d_y0, d_z0, d_x, d_y, d_z, d_u0, d_v0, d_w0, d_u, d
 
 
 @annotate(dt="double")
-def correct_mhd(d_idx, d_u, d_v, d_w, d_e, d_au, d_av, d_aw, d_ae, d_rho, d_Bx, d_By, d_Bz, d_Bevolx, d_Bevoly, d_Bevolz, d_psi, d_aBevolx, d_aBevoly, d_aBevolz, d_apsi, dt):  # ruff: ignore[invalid-argument-name] -- Match PySPH particle property names.
+def correct_mhd(d_idx, d_u, d_v, d_w, d_e, d_au, d_av, d_aw, d_ae, d_rho, d_Bx, d_By, d_Bz, d_Bevolx, d_Bevoly, d_Bevolz, d_psi, d_aBevolx, d_aBevoly, d_aBevolz, d_apsi, dt):
     dtb2 = 0.5 * dt
     d_u[d_idx] += dtb2 * d_au[d_idx]
     d_v[d_idx] += dtb2 * d_av[d_idx]
@@ -88,7 +88,7 @@ class MHDStep(IntegratorStep):
         assert gamma > 1.0
         self.gamma1 = gamma - 1.0
 
-    def _get_helpers_(self):  # ruff: ignore[bad-dunder-method-name] -- PySPH's helper registration hook.
+    def _get_helpers_(self):
         return MHD_HELPERS
 
     @override
@@ -108,12 +108,12 @@ class MHDStep(IntegratorStep):
 
 class PlasmaMHDStep(IntegratorStep):
     def __init__(self):
-        from .eos.table import N_COUNT, T_COUNT  # ruff: ignore[import-outside-top-level] -- Only enabled plasma runs need the table.
+        from .eos.table import N_COUNT, T_COUNT
 
         self.n_count = N_COUNT
         self.t_count = T_COUNT
 
-    def _get_helpers_(self):  # ruff: ignore[bad-dunder-method-name] -- PySPH's helper registration hook.
+    def _get_helpers_(self):
         # ArgonHydrogenEOS emits the shared lookup helpers in the same CUDA module.
         return MHD_HELPERS
 
