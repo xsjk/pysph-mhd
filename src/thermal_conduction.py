@@ -12,31 +12,28 @@ from .eos.lookup import density_cell, density_value
 from .equations import INTERACTION_DISTANCE_EPSILON
 
 
-class ArtificialEnergyConduction(Equation):
+class ArtificialTemperatureConduction(Equation):
+    """Conservative temperature diffusion with an acoustic signal speed."""
+
     def __init__(self, dest, sources, coefficient):
         self.coefficient = coefficient
         super().__init__(dest, sources)
 
     @override
-    def loop(self, d_idx, s_idx, d_epred, s_epred, d_p, s_p, d_rho, s_rho, d_omega, s_omega, s_m, d_ae, XIJ, RIJ, RHOIJ, DWI, DWJ):
-        if RIJ > INTERACTION_DISTANCE_EPSILON:
-            grad_i = d_omega[d_idx] * (XIJ[0] * DWI[0] + XIJ[1] * DWI[1] + XIJ[2] * DWI[2]) / RIJ
-            grad_j = s_omega[s_idx] * (XIJ[0] * DWJ[0] + XIJ[1] * DWJ[1] + XIJ[2] * DWJ[2]) / RIJ
-            signal = sqrt(abs(d_p[d_idx] - s_p[s_idx]) / RHOIJ)
-            difference = d_epred[d_idx] - s_epred[s_idx]
-            d_ae[d_idx] += 0.5 * self.coefficient * signal * difference * s_m[s_idx] * (grad_i / d_rho[d_idx] + grad_j / s_rho[s_idx])
+    def initialize(self, d_idx, d_heat_rate):
+        d_heat_rate[d_idx] = 0.0
 
-
-class ArtificialTemperatureConduction(ArtificialEnergyConduction):
     @override
-    def loop(self, d_idx, s_idx, d_T, s_T, d_cv, s_cv, d_p, s_p, d_rho, s_rho, d_omega, s_omega, s_m, d_ae, XIJ, RIJ, RHOIJ, DWI, DWJ):
+    def loop(self, d_idx, s_idx, d_T, s_T, d_cv, s_cv, d_cs, s_cs, d_rho, s_rho, d_omega, s_omega, s_m, d_ae, d_heat_rate, XIJ, RIJ, DWI, DWJ):
         if RIJ > INTERACTION_DISTANCE_EPSILON:
-            grad_i = d_omega[d_idx] * (XIJ[0] * DWI[0] + XIJ[1] * DWI[1] + XIJ[2] * DWI[2]) / RIJ
-            grad_j = s_omega[s_idx] * (XIJ[0] * DWJ[0] + XIJ[1] * DWJ[1] + XIJ[2] * DWJ[2]) / RIJ
-            signal = sqrt(abs(d_p[d_idx] - s_p[s_idx]) / RHOIJ)
+            grad_i = d_omega[d_idx] * (XIJ[0] * DWI[0] + XIJ[1] * DWI[1] + XIJ[2] * DWI[2]) / d_rho[d_idx]
+            grad_j = s_omega[s_idx] * (XIJ[0] * DWJ[0] + XIJ[1] * DWJ[1] + XIJ[2] * DWJ[2]) / s_rho[s_idx]
+            gradient = max(0.0, -(grad_i + grad_j)) / RIJ
+            signal = 0.5 * (d_cs[d_idx] + s_cs[s_idx])
             cv = 2.0 * d_cv[d_idx] * s_cv[s_idx] / (d_cv[d_idx] + s_cv[s_idx])
-            difference = cv * (d_T[d_idx] - s_T[s_idx])
-            d_ae[d_idx] += 0.5 * self.coefficient * signal * difference * s_m[s_idx] * (grad_i / d_rho[d_idx] + grad_j / s_rho[s_idx])
+            rate = 0.5 * self.coefficient * signal * cv * s_m[s_idx] * gradient
+            d_ae[d_idx] += rate * (s_T[s_idx] - d_T[d_idx])
+            d_heat_rate[d_idx] += rate
 
 
 class IsotropicConductivity(Equation):

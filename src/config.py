@@ -96,11 +96,11 @@ def _validate_config(config):
     assert config.physics.mu0 > 0.0
     assert type(config.physics.artificial_viscosity) is float
     assert config.physics.artificial_viscosity >= 0.0
-    assert config.physics.thermal_conduction in {"artificial_energy", "artificial_temperature", "isotropic"}
+    assert config.physics.thermal_conduction in {"none", "artificial_temperature", "isotropic"}
     assert type(config.physics.artificial_thermal_conductivity) is float
     assert config.physics.artificial_thermal_conductivity >= 0.0
-    assert config.physics.thermal_conduction == "artificial_energy" or config.physics.plasma_eos, "Temperature-based conduction requires the plasma EOS."
     if config.physics.thermal_conduction == "isotropic":
+        assert config.physics.plasma_eos, "Physical conduction requires the plasma EOS."
         assert config.solver.adaptive_timestep, "Explicit physical conduction requires its adaptive timestep."
         assert config.numerics.kernel != "super_gaussian", "Physical conduction requires a monotone kernel."
     assert type(config.physics.artificial_magnetic_dissipation) is float

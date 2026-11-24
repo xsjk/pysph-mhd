@@ -108,9 +108,10 @@ class IdealGasEOS(Equation):
         super().__init__(dest, sources)
 
     @override
-    def loop(self, d_idx, d_p, d_rho, d_epred, d_cs):
+    def loop(self, d_idx, d_p, d_rho, d_epred, d_cs, d_T, d_cv):
         d_p[d_idx] = self.gamma1 * d_rho[d_idx] * d_epred[d_idx]
         d_cs[d_idx] = sqrt(self.gamma * d_p[d_idx] / d_rho[d_idx])
+        d_T[d_idx] = d_epred[d_idx] / d_cv[d_idx]
 
 
 class ArgonHydrogenEOS(Equation):

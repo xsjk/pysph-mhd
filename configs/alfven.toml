@@ -7,7 +7,7 @@ plasma_eos = false
 gamma = 1.6666666666666667
 mu0 = 1.0
 artificial_viscosity = 0.0
-thermal_conduction = "artificial_energy"
+thermal_conduction = "none"
 artificial_thermal_conductivity = 0.0
 artificial_magnetic_dissipation = 0.0
 
