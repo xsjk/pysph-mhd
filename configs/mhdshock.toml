@@ -15,6 +15,7 @@ artificial_magnetic_dissipation = 1.0
 kernel = "quintic"
 hfact = 1.0
 density = "iterate"
+volume_element = "mass"
 periodic_mode = "minimum_image"
 cleaning_speed_factor = 1.0
 cleaning_damping_factor = 1.0

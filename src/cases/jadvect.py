@@ -1,7 +1,6 @@
 from typing import override
 
 import numpy as np
-from pysph.base.utils import get_particle_array
 
 from ..application import MHDApplication
 from .lattice import close_packed_lattice
@@ -29,8 +28,7 @@ class CurrentLoopAdvection(MHDApplication):
         bx[inside] = -0.001 * y[inside] / radius[inside]
         by[inside] = 0.001 * x[inside] / radius[inside]
         return [
-            get_particle_array(
-                name="fluid",
+            self.create_fluid_array(
                 x=x,
                 y=y,
                 z=z,

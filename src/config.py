@@ -26,6 +26,7 @@ class NumericsConfig:
     kernel: str
     hfact: float
     density: str
+    volume_element: str
     periodic_mode: str
     cleaning_speed_factor: float
     cleaning_damping_factor: float
@@ -109,6 +110,7 @@ def _validate_config(config):
     assert type(config.numerics.hfact) is float
     assert config.numerics.hfact > 0.0
     assert config.numerics.density in {"iterate", "single"}
+    assert config.numerics.volume_element in {"mass", "reference_volume"}
     assert config.numerics.periodic_mode in {"none", "ghost", "minimum_image"}
     assert type(config.numerics.cleaning_speed_factor) is float
     assert config.numerics.cleaning_speed_factor >= 0.0

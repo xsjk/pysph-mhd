@@ -68,6 +68,7 @@ class MHDScheme(Scheme):
 
     @override
     def setup_properties(self, particle):
+        assert np.all(particle.volw > 0.0)
         self._ensure_properties(particle, list(BASE_PROPERTIES + PROPERTIES), clean=True)
         material_id = particle.material_id
         assert ((material_id == 0) | (material_id == 2)).all()

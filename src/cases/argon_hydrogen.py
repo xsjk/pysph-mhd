@@ -14,7 +14,7 @@ from .argon import ArgonConfig, ArgonJets
 from .hydrogen import HydrogenConfig, HydrogenJets
 from .jets import JetApplication, latitude_rings
 
-STATE_FIELDS = ("x", "y", "z", "u", "v", "w", "rho", "h", "m", "e", "Bx", "By", "Bz", "alpha1")
+STATE_FIELDS = ("x", "y", "z", "u", "v", "w", "rho", "h", "m", "e", "Bx", "By", "Bz", "alpha1", "volw")
 
 
 @dataclass(frozen=True)
@@ -53,7 +53,7 @@ def species_config(config, species):
     config_type = {"argon": ArgonConfig, "hydrogen": HydrogenConfig}[species]
     original = parse_config(read_config(launch.config), config_type)
     physics = replace(original.physics, plasma_eos=config.physics.plasma_eos, thermal_conduction=config.physics.thermal_conduction)
-    numerics = replace(original.numerics, thermal_timestep_factor=config.numerics.thermal_timestep_factor)
+    numerics = replace(original.numerics, thermal_timestep_factor=config.numerics.thermal_timestep_factor, volume_element=config.numerics.volume_element)
     assert physics == config.physics
     assert numerics == config.numerics
     return replace(

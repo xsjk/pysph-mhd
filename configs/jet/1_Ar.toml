@@ -25,6 +25,7 @@ artificial_magnetic_dissipation = 1.0
 kernel = "cubic"
 hfact = 1.2
 density = "iterate"
+volume_element = "mass"
 periodic_mode = "none"
 cleaning_speed_factor = 1.0
 cleaning_damping_factor = 1.0

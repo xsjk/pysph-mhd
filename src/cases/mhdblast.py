@@ -1,7 +1,6 @@
 from typing import override
 
 import numpy as np
-from pysph.base.utils import get_particle_array
 
 from ..application import MHDApplication
 from .lattice import close_packed_lattice
@@ -23,8 +22,7 @@ class MHDBlast(MHDApplication):
         pressure = np.where(x * x + y * y + z * z < 0.125**2, 100.0, 1.0)
         magnetic_field = 10.0 / np.sqrt(2.0)
         return [
-            get_particle_array(
-                name="fluid",
+            self.create_fluid_array(
                 x=x,
                 y=y,
                 z=z,

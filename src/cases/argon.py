@@ -3,7 +3,6 @@ from math import pi
 from typing import override
 
 import numpy as np
-from pysph.base.utils import get_particle_array
 
 from ..config import SimulationConfig
 from ..constants import ARGON_MASS, EV_TO_K
@@ -116,8 +115,7 @@ class ArgonJets(JetApplication):
         energy = float(self.energy_at_temperature(jet.number_density, temperature, ARGON_MATERIAL_ID))
         particle_volume = pi * jet.radius**2 * jet.length / count_per_jet
         mass = rho * particle_volume
-        particle = get_particle_array(
-            name="fluid",
+        particle = self.create_fluid_array(
             x=x,
             y=y,
             z=z,

@@ -5,7 +5,6 @@ from math import isfinite, pi
 from typing import override
 
 import numpy as np
-from pysph.base.utils import get_particle_array
 from scipy.optimize import minimize_scalar
 from scipy.special import j0, j1, jn_zeros
 
@@ -140,8 +139,7 @@ class HydrogenJets(JetApplication):
         rho = gun.number_density * H_MASS
         energy = float(self.energy_at_temperature(gun.number_density, gun.temperature_ev * EV_TO_K, HYDROGEN_MATERIAL_ID))
         volume = pi * gun.radius**2 * gun.length / len(axial)
-        particle = get_particle_array(
-            name="fluid",
+        particle = self.create_fluid_array(
             x=x,
             y=y,
             z=z,

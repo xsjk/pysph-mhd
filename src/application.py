@@ -2,6 +2,7 @@ from typing import override
 
 import numpy as np
 from pysph.base.nnps import DomainManager
+from pysph.base.utils import get_particle_array
 from pysph.solver.application import Application
 
 from .config import SimulationConfig
@@ -42,6 +43,11 @@ class MHDApplication(Application):
 
     def create_mhd_particles(self):
         raise NotImplementedError
+
+    def create_fluid_array(self, *, rho, **fields):
+        assert np.all(rho > 0.0)
+        volw = 1.0 / rho if self.config.numerics.volume_element == "reference_volume" else np.ones_like(rho)
+        return get_particle_array(name="fluid", rho=rho, volw=volw, **fields)
 
     def refresh_initial_thermodynamics(self, particle):
         pass

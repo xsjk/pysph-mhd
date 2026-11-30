@@ -1,7 +1,6 @@
 from typing import override
 
 import numpy as np
-from pysph.base.utils import get_particle_array
 
 from ..application import MHDApplication
 from .lattice import close_packed_lattice
@@ -33,8 +32,7 @@ class MHDRotor(MHDApplication):
         mass = ((xmax - xmin) * (ymax - ymin) + 10.0 * np.pi * disk_radius**2) * (zmax - zmin) / count
         velocity_factor = np.where(inside, 2.0 / disk_radius, 0.0)
         return [
-            get_particle_array(
-                name="fluid",
+            self.create_fluid_array(
                 x=x,
                 y=y,
                 z=z,

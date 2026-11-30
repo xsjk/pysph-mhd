@@ -15,6 +15,7 @@ artificial_magnetic_dissipation = 0.0
 kernel = "wendland_c4"
 hfact = 1.9
 density = "iterate"
+volume_element = "mass"
 periodic_mode = "minimum_image"
 cleaning_speed_factor = 0.0
 cleaning_damping_factor = 0.0

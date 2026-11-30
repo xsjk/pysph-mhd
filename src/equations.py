@@ -43,8 +43,9 @@ class DensityIteration(Equation):
         d_dwdh[d_idx] = 0.0
 
     @override
-    def loop(self, d_idx, s_idx, d_rho, d_grhox, d_grhoy, d_grhoz, d_arho, d_dwdh, s_m, d_converged, d_upred, d_vpred, d_wpred, s_upred, s_vpred, s_wpred, WI, DWI, GHI):
-        mj = s_m[s_idx]
+    def loop(self, d_idx, s_idx, d_rho, d_grhox, d_grhoy, d_grhoz, d_arho, d_dwdh, s_m, d_volw, s_volw, d_upred, d_vpred, d_wpred, s_upred, s_vpred, s_wpred, WI, DWI, GHI):
+        # Convert the reference-volume sum to physical density at i.
+        mj = s_m[s_idx] * (s_volw[s_idx] / d_volw[d_idx])
         dvx = d_upred[d_idx] - s_upred[s_idx]
         dvy = d_vpred[d_idx] - s_vpred[s_idx]
         dvz = d_wpred[d_idx] - s_wpred[s_idx]
@@ -179,53 +180,27 @@ class MagneticStressAccelerations(Equation):
         super().__init__(dest, sources)
 
     @override
-    def loop(self, d_idx, s_idx, s_m, d_rho, s_rho, d_Bxpred, d_Bypred, d_Bzpred, s_Bxpred, s_Bypred, s_Bzpred, d_omega, s_omega, d_au, d_av, d_aw, XIJ, DWI, DWJ, RIJ):
-        if RIJ > PAIR_DISTANCE_EPSILON:
-            runix = XIJ[0] / RIJ
-            runiy = XIJ[1] / RIJ
-            runiz = XIJ[2] / RIJ
-        else:
-            runix = 0.0
-            runiy = 0.0
-            runiz = 0.0
+    def loop(self, d_idx, s_idx, s_m, d_volw, s_volw, d_rho, s_rho, d_Bxpred, d_Bypred, d_Bzpred, s_Bxpred, s_Bypred, s_Bzpred, d_omega, s_omega, d_au, d_av, d_aw, DWI, DWJ):
+        ratio = s_volw[s_idx] / d_volw[d_idx]
+        rhoi = d_rho[d_idx]
+        rhoj = s_rho[s_idx]
+        wi = s_m[s_idx] * ratio * d_omega[d_idx] / (self.mu0 * rhoi * rhoi)
+        wj = s_m[s_idx] / ratio * s_omega[s_idx] / (self.mu0 * rhoj * rhoj)
 
-        grad_i = d_omega[d_idx] * (runix * DWI[0] + runiy * DWI[1] + runiz * DWI[2])
-        grad_j = s_omega[s_idx] * (runix * DWJ[0] + runiy * DWJ[1] + runiz * DWJ[2])
-        rho_i = d_rho[d_idx]
-        rho_j = s_rho[s_idx]
-        brhox_i = d_Bxpred[d_idx] / rho_i
-        brhoy_i = d_Bypred[d_idx] / rho_i
-        brhoz_i = d_Bzpred[d_idx] / rho_i
-        brhox_j = s_Bxpred[s_idx] / rho_j
-        brhoy_j = s_Bypred[s_idx] / rho_j
-        brhoz_j = s_Bzpred[s_idx] / rho_j
-        bro2_i = (brhox_i * brhox_i + brhoy_i * brhoy_i + brhoz_i * brhoz_i) / self.mu0
-        bro2_j = (brhox_j * brhox_j + brhoy_j * brhoy_j + brhoz_j * brhoz_j) / self.mu0
-        gradp = s_m[s_idx] * (0.5 * bro2_i * grad_i + 0.5 * bro2_j * grad_j)
-
-        sxx_i = -s_m[s_idx] * brhox_i * brhox_i / self.mu0
-        sxy_i = -s_m[s_idx] * brhox_i * brhoy_i / self.mu0
-        sxz_i = -s_m[s_idx] * brhox_i * brhoz_i / self.mu0
-        syy_i = -s_m[s_idx] * brhoy_i * brhoy_i / self.mu0
-        syz_i = -s_m[s_idx] * brhoy_i * brhoz_i / self.mu0
-        szz_i = -s_m[s_idx] * brhoz_i * brhoz_i / self.mu0
-        sxx_j = -s_m[s_idx] * brhox_j * brhox_j / self.mu0
-        sxy_j = -s_m[s_idx] * brhox_j * brhoy_j / self.mu0
-        sxz_j = -s_m[s_idx] * brhox_j * brhoz_j / self.mu0
-        syy_j = -s_m[s_idx] * brhoy_j * brhoy_j / self.mu0
-        syz_j = -s_m[s_idx] * brhoy_j * brhoz_j / self.mu0
-        szz_j = -s_m[s_idx] * brhoz_j * brhoz_j / self.mu0
-
-        projsx = (sxx_i * runix + sxy_i * runiy + sxz_i * runiz) * grad_i + (sxx_j * runix + sxy_j * runiy + sxz_j * runiz) * grad_j
-        projsy = (sxy_i * runix + syy_i * runiy + syz_i * runiz) * grad_i + (sxy_j * runix + syy_j * runiy + syz_j * runiz) * grad_j
-        projsz = (sxz_i * runix + syz_i * runiy + szz_i * runiz) * grad_i + (sxz_j * runix + syz_j * runiy + szz_j * runiz) * grad_j
-        ax = -runix * gradp - projsx
-        ay = -runiy * gradp - projsy
-        az = -runiz * gradp - projsz
-
-        d_au[d_idx] += ax
-        d_av[d_idx] += ay
-        d_aw[d_idx] += az
+        bxi = d_Bxpred[d_idx]
+        byi = d_Bypred[d_idx]
+        bzi = d_Bzpred[d_idx]
+        bxj = s_Bxpred[s_idx]
+        byj = s_Bypred[s_idx]
+        bzj = s_Bzpred[s_idx]
+        pb_i = 0.5 * (bxi * bxi + byi * byi + bzi * bzi)
+        pb_j = 0.5 * (bxj * bxj + byj * byj + bzj * bzj)
+        # Contract the magnetic stress with the kernel gradients.
+        bi_dot = bxi * DWI[0] + byi * DWI[1] + bzi * DWI[2]
+        bj_dot = bxj * DWJ[0] + byj * DWJ[1] + bzj * DWJ[2]
+        d_au[d_idx] += wi * (bxi * bi_dot - pb_i * DWI[0]) + wj * (bxj * bj_dot - pb_j * DWJ[0])
+        d_av[d_idx] += wi * (byi * bi_dot - pb_i * DWI[1]) + wj * (byj * bj_dot - pb_j * DWJ[1])
+        d_aw[d_idx] += wi * (bzi * bi_dot - pb_i * DWI[2]) + wj * (bzj * bj_dot - pb_j * DWJ[2])
 
 
 class MHDAccelerations(Equation):
@@ -236,73 +211,55 @@ class MHDAccelerations(Equation):
         super().__init__(dest, sources)
 
     @override
-    def initialize(self, d_idx, d_au, d_av, d_aw, d_ae, d_dt_cfl, d_div, d_div_for_psi):
+    def initialize(self, d_idx, d_au, d_av, d_aw, d_ae, d_dt_cfl, d_div):
         d_au[d_idx] = 0.0
         d_av[d_idx] = 0.0
         d_aw[d_idx] = 0.0
         d_ae[d_idx] = 0.0
         d_dt_cfl[d_idx] = 0.0
         d_div[d_idx] = 0.0
-        d_div_for_psi[d_idx] = 0.0
 
     @override
-    def loop(self, d_idx, s_idx, s_m, d_p, s_p, d_cs, s_cs, d_rho, s_rho, d_Bxpred, d_Bypred, d_Bzpred, s_Bxpred, s_Bypred, s_Bzpred, d_upred, d_vpred, d_wpred, s_upred, s_vpred, s_wpred, d_au, d_av, d_aw, d_ae, d_omega, s_omega, XIJ, DWI, DWJ, d_alpha1, s_alpha1, RIJ, d_dt_cfl, d_div):
-        p_i = d_p[d_idx]
-        pj = s_p[s_idx]
+    def loop(self, d_idx, s_idx, s_m, d_volw, s_volw, d_p, s_p, d_cs, s_cs, d_rho, s_rho, d_Bxpred, d_Bypred, d_Bzpred, s_Bxpred, s_Bypred, s_Bzpred, d_upred, d_vpred, d_wpred, s_upred, s_vpred, s_wpred, d_au, d_av, d_aw, d_ae, d_omega, s_omega, XIJ, DWI, DWJ, d_alpha1, s_alpha1, RIJ, d_dt_cfl, d_div):
         rhoi = d_rho[d_idx]
         rhoj = s_rho[s_idx]
-        rhoi2 = rhoi * rhoi
-        rhoj2 = rhoj * rhoj
-        pibrhoi2 = p_i / rhoi2
-        pjbrhoj2 = pj / rhoj2
-        mj = s_m[s_idx]
+        ratio = s_volw[s_idx] / d_volw[d_idx]
+        wi = s_m[s_idx] * ratio * d_omega[d_idx]
+        wj = s_m[s_idx] / ratio * s_omega[s_idx]
         bi2 = d_Bxpred[d_idx] * d_Bxpred[d_idx] + d_Bypred[d_idx] * d_Bypred[d_idx] + d_Bzpred[d_idx] * d_Bzpred[d_idx]
         bj2 = s_Bxpred[s_idx] * s_Bxpred[s_idx] + s_Bypred[s_idx] * s_Bypred[s_idx] + s_Bzpred[s_idx] * s_Bzpred[s_idx]
         vwave_i = sqrt(d_cs[d_idx] * d_cs[d_idx] + bi2 / (self.mu0 * rhoi))
         vwave_j = sqrt(s_cs[s_idx] * s_cs[s_idx] + bj2 / (self.mu0 * rhoj))
 
-        if RIJ < INTERACTION_DISTANCE_EPSILON:
-            runix = 0.0
-            runiy = 0.0
-            runiz = 0.0
-        else:
-            runix = XIJ[0] / RIJ
-            runiy = XIJ[1] / RIJ
-            runiz = XIJ[2] / RIJ
-
         dvx = d_upred[d_idx] - s_upred[s_idx]
         dvy = d_vpred[d_idx] - s_vpred[s_idx]
         dvz = d_wpred[d_idx] - s_wpred[s_idx]
-        dot = dvx * runix + dvy * runiy + dvz * runiz
-        omegai = d_omega[d_idx]
-        omegaj = s_omega[s_idx]
-        grad_i = omegai * (runix * DWI[0] + runiy * DWI[1] + runiz * DWI[2])
-        d_div[d_idx] += s_m[s_idx] * dot * grad_i
-        dt_cfl = vwave_i - self.beta * dot
-        dt_cfl = max(dt_cfl, vwave_j - self.beta * dot)
-        dt_cfl = max(dt_cfl, 0.0)
+        vdotdw = dvx * DWI[0] + dvy * DWI[1] + dvz * DWI[2]
+        vn = 0.0
+        if RIJ >= INTERACTION_DISTANCE_EPSILON:
+            vn = (dvx * XIJ[0] + dvy * XIJ[1] + dvz * XIJ[2]) / RIJ
+            d_div[d_idx] += wi * vdotdw
+        dt_cfl = max(vwave_i, vwave_j) - self.beta * vn
         d_dt_cfl[d_idx] = max(d_dt_cfl[d_idx], dt_cfl)
 
-        if dot < 0.0:
-            vsigav_i = max(d_alpha1[d_idx] * vwave_i - self.beta * dot, 0.0)
-            vsigav_j = max(s_alpha1[s_idx] * vwave_j - self.beta * dot, 0.0)
-            qrho2_i = -0.5 / rhoi * vsigav_i * dot * self.artificial_viscosity
-            qrho2_j = -0.5 / rhoj * vsigav_j * dot * self.artificial_viscosity
-            d_au[d_idx] += -mj * (qrho2_i * omegai * DWI[0] + qrho2_j * omegaj * DWJ[0])
-            d_av[d_idx] += -mj * (qrho2_i * omegai * DWI[1] + qrho2_j * omegaj * DWJ[1])
-            d_aw[d_idx] += -mj * (qrho2_i * omegai * DWI[2] + qrho2_j * omegaj * DWJ[2])
-            d_ae[d_idx] += mj * qrho2_i * dot * grad_i
+        stress_i = d_p[d_idx] / (rhoi * rhoi)
+        stress_j = s_p[s_idx] / (rhoj * rhoj)
+        if vn < 0.0:
+            vsig_i = max(d_alpha1[d_idx] * vwave_i - self.beta * vn, 0.0)
+            vsig_j = max(s_alpha1[s_idx] * vwave_j - self.beta * vn, 0.0)
+            visc = 0.5 * self.artificial_viscosity * vn
+            stress_i -= visc * vsig_i / rhoi
+            stress_j -= visc * vsig_j / rhoj
 
-        d_au[d_idx] += -mj * (pibrhoi2 * omegai * DWI[0] + pjbrhoj2 * omegaj * DWJ[0])
-        d_av[d_idx] += -mj * (pibrhoi2 * omegai * DWI[1] + pjbrhoj2 * omegaj * DWJ[1])
-        d_aw[d_idx] += -mj * (pibrhoi2 * omegai * DWI[2] + pjbrhoj2 * omegaj * DWJ[2])
-
-        vijdotdwi = dvx * DWI[0] + dvy * DWI[1] + dvz * DWI[2]
-        d_ae[d_idx] += mj * pibrhoi2 * omegai * vijdotdwi
+        stress_i *= wi
+        stress_j *= wj
+        d_au[d_idx] -= stress_i * DWI[0] + stress_j * DWJ[0]
+        d_av[d_idx] -= stress_i * DWI[1] + stress_j * DWJ[1]
+        d_aw[d_idx] -= stress_i * DWI[2] + stress_j * DWJ[2]
+        d_ae[d_idx] += stress_i * vdotdw
 
     @override
-    def post_loop(self, d_idx, d_rho, d_div, d_div_for_psi):
-        d_div_for_psi[d_idx] = -d_div[d_idx] / d_rho[d_idx]
+    def post_loop(self, d_idx, d_rho, d_div):
         d_div[d_idx] = -d_div[d_idx] / d_rho[d_idx]
 
 
@@ -530,7 +487,7 @@ class MagneticStateRates(Equation):
         d_divBdiff[d_idx] = 0.0
 
     @override
-    def loop(self, d_idx, s_idx, s_m, d_rho, s_rho, d_upred, d_vpred, d_wpred, s_upred, s_vpred, s_wpred, d_Bxpred, d_Bypred, d_Bzpred, s_Bxpred, s_Bypred, s_Bzpred, d_psipred, s_psipred, d_cs, s_cs, d_omega, s_omega, d_aBevolx, d_aBevoly, d_aBevolz, d_ae, d_divBsymm, d_divBdiff, XIJ, DWI, DWJ, RIJ):
+    def loop(self, d_idx, s_idx, s_m, d_volw, s_volw, d_rho, s_rho, d_upred, d_vpred, d_wpred, s_upred, s_vpred, s_wpred, d_Bxpred, d_Bypred, d_Bzpred, s_Bxpred, s_Bypred, s_Bzpred, d_psipred, s_psipred, d_cs, s_cs, d_omega, s_omega, d_aBevolx, d_aBevoly, d_aBevolz, d_ae, d_divBsymm, d_divBdiff, XIJ, DWI, DWJ, RIJ):
         if RIJ > PAIR_DISTANCE_EPSILON:
             runix = XIJ[0] / RIJ
             runiy = XIJ[1] / RIJ
@@ -540,8 +497,9 @@ class MagneticStateRates(Equation):
             runiy = 0.0
             runiz = 0.0
 
-        grad_i = d_omega[d_idx] * (runix * DWI[0] + runiy * DWI[1] + runiz * DWI[2])
-        grad_j = s_omega[s_idx] * (runix * DWJ[0] + runiy * DWJ[1] + runiz * DWJ[2])
+        ratio = s_volw[s_idx] / d_volw[d_idx]
+        grad_i = s_m[s_idx] * ratio * d_omega[d_idx] * (runix * DWI[0] + runiy * DWI[1] + runiz * DWI[2])
+        grad_j = s_m[s_idx] / ratio * s_omega[s_idx] * (runix * DWJ[0] + runiy * DWJ[1] + runiz * DWJ[2])
         rho_i = d_rho[d_idx]
         rho_j = s_rho[s_idx]
         bx_i = d_Bxpred[d_idx]
@@ -557,11 +515,9 @@ class MagneticStateRates(Equation):
         dbz = bz_i - bz_j
         proj_db = dbx * runix + dby * runiy + dbz * runiz
         delta_b2 = dbx * dbx + dby * dby + dbz * dbz
-        rho_i2_inv = 1.0 / (rho_i * rho_i)
-        rho_j2_inv = 1.0 / (rho_j * rho_j)
-        pmj_rho21_grad_i = s_m[s_idx] * rho_i2_inv * grad_i
-        pmj_rho21_grad_j = s_m[s_idx] * rho_j2_inv * grad_j
-        d_brho_term = -(pmj_rho21_grad_i * proj_bi)
+        wi = grad_i / (rho_i * rho_i)
+        wj = grad_j / (rho_j * rho_j)
+        divb_i = wi * proj_bi
         dvx = d_upred[d_idx] - s_upred[s_idx]
         dvy = d_vpred[d_idx] - s_vpred[s_idx]
         dvz = d_wpred[d_idx] - s_wpred[s_idx]
@@ -570,25 +526,25 @@ class MagneticStateRates(Equation):
         dvyt = dvy - projv * runiy
         dvzt = dvz - projv * runiz
         vsig_b = sqrt(dvxt * dvxt + dvyt * dvyt + dvzt * dvzt)
-        d_b_diss_term = 0.5 * (s_m[s_idx] * rho_i2_inv * grad_i + s_m[s_idx] * rho_j2_inv * grad_j) * vsig_b * self.artificial_magnetic_dissipation
+        d_b_diss_term = 0.5 * (wi + wj) * vsig_b * self.artificial_magnetic_dissipation
         vwave_i = sqrt(d_cs[d_idx] * d_cs[d_idx] + (bx_i * bx_i + by_i * by_i + bz_i * bz_i) / (self.mu0 * rho_i))
         vwave_j = sqrt(s_cs[s_idx] * s_cs[s_idx] + (bx_j * bx_j + by_j * by_j + bz_j * bz_j) / (self.mu0 * rho_j))
         ch_i = self.cleaning_speed_factor * vwave_i
         ch_j = self.cleaning_speed_factor * vwave_j
-        dpsi_term = pmj_rho21_grad_i * d_psipred[d_idx] * ch_i + pmj_rho21_grad_j * s_psipred[s_idx] * ch_j
+        dpsi_term = wi * d_psipred[d_idx] * ch_i + wj * s_psipred[s_idx] * ch_j
 
-        d_aBevolx[d_idx] += d_brho_term * dvx + d_b_diss_term * dbx - dpsi_term * runix
-        d_aBevoly[d_idx] += d_brho_term * dvy + d_b_diss_term * dby - dpsi_term * runiy
-        d_aBevolz[d_idx] += d_brho_term * dvz + d_b_diss_term * dbz - dpsi_term * runiz
+        d_aBevolx[d_idx] += -divb_i * dvx + d_b_diss_term * dbx - dpsi_term * runix
+        d_aBevoly[d_idx] += -divb_i * dvy + d_b_diss_term * dby - dpsi_term * runiy
+        d_aBevolz[d_idx] += -divb_i * dvz + d_b_diss_term * dbz - dpsi_term * runiz
         d_ae[d_idx] += -0.5 * delta_b2 * d_b_diss_term / self.mu0
-        d_divBsymm[d_idx] += pmj_rho21_grad_i * proj_bi + pmj_rho21_grad_j * proj_bj
-        d_divBdiff[d_idx] += -s_m[s_idx] * proj_db * grad_i
+        d_divBsymm[d_idx] += divb_i + wj * proj_bj
+        d_divBdiff[d_idx] -= grad_i * proj_db
 
     @override
-    def post_loop(self, d_idx, d_rho, d_h, d_psipred, d_cs, d_div, d_div_for_psi, d_Bxpred, d_Bypred, d_Bzpred, d_apsi, d_divBdiff, d_dt_cfl):
+    def post_loop(self, d_idx, d_rho, d_h, d_psipred, d_cs, d_div, d_Bxpred, d_Bypred, d_Bzpred, d_apsi, d_divBdiff, d_dt_cfl):
         vwave = sqrt(d_cs[d_idx] * d_cs[d_idx] + (d_Bxpred[d_idx] * d_Bxpred[d_idx] + d_Bypred[d_idx] * d_Bypred[d_idx] + d_Bzpred[d_idx] * d_Bzpred[d_idx]) / (self.mu0 * d_rho[d_idx]))
         ch = self.cleaning_speed_factor * vwave
-        d_apsi[d_idx] = -ch * d_divBdiff[d_idx] / d_rho[d_idx] - self.cleaning_damping_factor * d_psipred[d_idx] * ch / d_h[d_idx] - 0.5 * self.cleaning_active * d_psipred[d_idx] * d_div_for_psi[d_idx]
+        d_apsi[d_idx] = -ch * d_divBdiff[d_idx] / d_rho[d_idx] - self.cleaning_damping_factor * d_psipred[d_idx] * ch / d_h[d_idx] - 0.5 * self.cleaning_active * d_psipred[d_idx] * d_div[d_idx]
         d_dt_cfl[d_idx] = max(d_dt_cfl[d_idx], vwave)
         d_dt_cfl[d_idx] = max(d_dt_cfl[d_idx], ch)
 

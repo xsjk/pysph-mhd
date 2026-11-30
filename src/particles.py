@@ -13,6 +13,7 @@ BASE_PROPERTIES = (
     "rho_sum",
     "h",
     "m",
+    "volw",
     "cs",
     "p",
     "e",
@@ -62,6 +63,7 @@ OUTPUT_PROPERTIES = (
     "rho",
     "h",
     "m",
+    "volw",
     "itype",
     "alpha1",
     "p",
@@ -96,7 +98,6 @@ _INTERNAL_PROPERTIES = (
     "psi0",
     "divBsymm",
     "divBdiff",
-    "div_for_psi",
 )
 
 _CULLEN_DEHNEN_PROPERTIES = (

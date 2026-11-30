@@ -1,7 +1,6 @@
 from typing import override
 
 import numpy as np
-from pysph.base.utils import get_particle_array
 
 from ..application import MHDApplication
 from .lattice import close_packed_lattice
@@ -29,8 +28,7 @@ class AlfvenWave(MHDApplication):
         count = len(x)
         mass = float(np.float32(6.75 / count))
         return [
-            get_particle_array(
-                name="fluid",
+            self.create_fluid_array(
                 x=x,
                 y=y,
                 z=z,

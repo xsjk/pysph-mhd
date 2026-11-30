@@ -1,7 +1,6 @@
 from typing import override
 
 import numpy as np
-from pysph.base.utils import get_particle_array
 
 from ..application import MHDApplication
 from .lattice import close_packed_lattice
@@ -24,8 +23,7 @@ class OrszagTang(MHDApplication):
         rho = self.gamma * pressure
         mass = rho * (xmax - xmin) * (ymax - ymin) * (zmax - zmin) / count
         return [
-            get_particle_array(
-                name="fluid",
+            self.create_fluid_array(
                 x=x,
                 y=y,
                 z=z,
